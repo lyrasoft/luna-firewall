@@ -11,6 +11,7 @@ use Lyrasoft\Luna\Services\LocaleService;
 use Psr\Http\Message\ResponseInterface;
 use Windwalker\Cache\CachePool;
 use Windwalker\Core\Application\AppContext;
+use Windwalker\Core\Router\Navigator;
 use Windwalker\Data\Collection;
 use Windwalker\DI\Attributes\Autowire;
 use Windwalker\DI\Attributes\Service;
@@ -124,10 +125,27 @@ class RedirectService
         $dest = $redirect->dest;
 
         if ($redirect->isRegexEnabled()) {
+            $isExternalDest = $this->isExternalUrl($dest);
+
             $dest = $this->replaceVariables($dest, (array) $matches);
+
+            // Captured values must not turn a local destination into an external URL (Open Redirect)
+            if (!$isExternalDest && $this->isExternalUrl($dest)) {
+                return null;
+            }
         }
 
         return [$dest, $redirect];
+    }
+
+    protected function isExternalUrl(string $url): bool
+    {
+        // Browsers ignore whitespace and control characters inside URLs
+        $url = preg_replace('/[\x00-\x20\x7F]/', '', $url);
+
+        $navigator = $this->app->retrieve(Navigator::class);
+
+        return !$navigator->isLocalUrl($navigator->getSystemUri()->absolute($url));
     }
 
     /**
