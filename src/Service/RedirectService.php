@@ -11,6 +11,7 @@ use Lyrasoft\Luna\Services\LocaleService;
 use Psr\Http\Message\ResponseInterface;
 use Windwalker\Cache\CachePool;
 use Windwalker\Core\Application\AppContext;
+use Windwalker\Core\Router\Navigator;
 use Windwalker\Data\Collection;
 use Windwalker\DI\Attributes\Autowire;
 use Windwalker\DI\Attributes\Service;
@@ -142,7 +143,9 @@ class RedirectService
         // Browsers ignore whitespace and control characters inside URLs
         $url = preg_replace('/[\x00-\x20\x7F]/', '', $url);
 
-        return (bool) preg_match('#^([a-z][a-z0-9+.\-]*:|[/\\\\]{2})#i', $url);
+        $navigator = $this->app->retrieve(Navigator::class);
+
+        return !$navigator->isLocalUrl($navigator->getSystemUri()->absolute($url));
     }
 
     /**
